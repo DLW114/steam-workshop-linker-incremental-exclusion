@@ -6,8 +6,8 @@
 // 默认为增量排除模式
 const char* mode = "IE";
 
-const char* target_dir_path;
-const char* file_path;
+const char* target_dir_path = NULL;
+const char* file_path = NULL;
 
 void get_argv(int argc, char **argv){
     argh_parser argh;
