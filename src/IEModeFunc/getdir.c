@@ -1,91 +1,79 @@
 #include "SWLIE.h"
+#include <dirent.h>
+#include <limits.h>
 #include <stddef.h>
-#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
 
-char** file_item = NULL;
-long long file_item_lenth = 0;
+char **dir_item = NULL;
+long long dir_item_lenth = 0;
 
-void getfile(){
-    if (file_path == NULL){
-        fprintf(stderr, "file_path is NULL\n");
+static int is_target_dir(const char *root, const struct dirent *td)
+{
+    if (strcmp(td->d_name, ".") == 0 ||
+        strcmp(td->d_name, "..") == 0)
+        return 0;
+
+    char full[PATH_MAX];
+    int n = snprintf(full, sizeof(full), "%s/%s", root, td->d_name);
+    if (n < 0 || (size_t)n >= sizeof(full))
+        return 0;
+
+    struct stat st;
+    if (lstat(full, &st) != 0)
+        return 0;
+
+    return S_ISDIR(st.st_mode);
+}
+
+void getdir(void)
+{
+    if (target_dir_path == NULL) {
+        fprintf(stderr, "target_dir_path is NULL\n");
         return;
     }
 
-    FILE* file = fopen(file_path, "r");
-    if (file == NULL){
-        perror("fopen");
+    DIR *dir = opendir(target_dir_path);
+    if (dir == NULL) {
+        perror("opendir");
         return;
     }
 
-    fseek(file, 0L, SEEK_END);
-    long text_lenth = ftell(file);
-    fseek(file, 0L, SEEK_SET);
-
-    if (text_lenth < 0){
-        perror("ftell");
-        fclose(file);
-        return;
+    // 计算大小
+    struct dirent *td;
+    size_t count = 0;
+    while ((td = readdir(dir)) != NULL) {
+        if (is_target_dir(target_dir_path, td))
+            count++;
     }
 
-    char* text = malloc((size_t)text_lenth + 1);
-    if (text == NULL){
-        perror("malloc");
-        fclose(file);
-        return;
-    }
-    size_t nread = fread(text, 1, (size_t)text_lenth, file);
-    text[nread] = '\0';
-    fclose(file);
-
-    // strtok 会原地破坏字符串，先备份一份
-    char* text_orig = malloc(nread + 1);
-    if (text_orig == NULL){
-        perror("malloc");
-        free(text);
-        return;
-    }
-    memcpy(text_orig, text, nread + 1);
-
-    // 第一遍：数行数
-    file_item_lenth = 0;
-    char* ctoken = strtok(text, "\n");
-    while (ctoken != NULL){
-        file_item_lenth++;
-        ctoken = strtok(NULL, "\n");
-    }
-
-    if (file_item_lenth == 0){
-        free(text_orig);
-        free(text);
-        return;
-    }
-
-    // 一次性分配
-    char** tmp = realloc(file_item, sizeof *file_item * (size_t)file_item_lenth);
-    if (tmp == NULL){
+    // 分配内存
+    char **tmp = realloc(dir_item, count * sizeof *dir_item);
+    if (count > 0 && !tmp) {
         perror("realloc");
-        free(text_orig);
-        free(text);
+        closedir(dir);
         return;
     }
-    file_item = tmp;
+    dir_item = tmp;
+    dir_item_lenth = 0;
 
-    // 第二遍：填，strdup 拷贝，否则是悬空指针
-    long long i = 0;
-    char* token = strtok(text_orig, "\n");
-    while (token != NULL){
-        file_item[i] = strdup(token);
-        if (file_item[i] == NULL){
+    // 赋值
+    rewinddir(dir);
+    size_t i = 0;
+    while ((td = readdir(dir)) != NULL) {
+        if (!is_target_dir(target_dir_path, td))
+            continue;
+
+        dir_item[i] = strdup(td->d_name);   // copy
+        if (!dir_item[i]) {
             perror("strdup");
             break;
         }
-        token = strtok(NULL, "\n");
         i++;
     }
-    file_item_lenth = i;
 
-    free(text_orig);
-    free(text);
+    dir_item_lenth = i;
+    closedir(dir);
 }
