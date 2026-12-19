@@ -2,6 +2,6 @@
 #include <stdio.h>
 
 int main(int argc, char **argv) {
-    printf("hello world!\n");
+    get_argv(argc, argv);
     return 0;
 }

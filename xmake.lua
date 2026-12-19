@@ -7,6 +7,7 @@ target("steam-workshop-linker-incremental-exclusion")
     add_files("src/*.c")
     add_includedirs("src/")
     add_headerfiles("src/SWLIE.h")
+    add_files("src/**/*.c")
 
     add_packages("aargh")
 
