@@ -12,6 +12,7 @@ void IEMain(){
     getfile();
     printf("OK\n");
 
-    printf(" ┌剔除\n |");
+    printf(" ┌剔除\n |\n");
     IEFunc();
+    IE_save_file();
 }
