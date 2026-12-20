@@ -10,6 +10,9 @@ extern const char* mode;
 extern const char* target_dir_path;
 extern const char* file_path;
 
+// 输出目录
+extern const char* output_path;
+
 
 //-------------------------get_argv.c----------------------------
 
@@ -37,6 +40,11 @@ extern void getfile();
 
 //-------------------------IEF.c----------------------------
 
+extern long long del_count;
 extern void IEFunc();
+
+//-------------------------save_file.c----------------------------
+
+extern void IE_save_file();
 
 #endif
